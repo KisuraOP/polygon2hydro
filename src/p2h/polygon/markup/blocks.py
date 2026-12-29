@@ -81,7 +81,10 @@ def code_block_to_markdown(match: re.Match[str]) -> str:
     body = normalize_newlines(match.group(2)).strip("\n")
     if not body.strip():
         return ""
-    return f"\n```text\n{body}\n```\n"
+    # A sample may itself contain a markdown fence.
+    longest = max((len(run) for run in re.findall("`+", body)), default=0)
+    fence = "`" * max(3, longest + 1)
+    return f"\n{fence}text\n{body}\n{fence}\n"
 
 
 def tabular_to_markdown(match: re.Match[str]) -> str:

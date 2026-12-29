@@ -19,13 +19,16 @@ def normalize_newlines(text: str) -> str:
     return text.replace("\r\\n", "\n").replace("\r\n", "\n").replace("\r", "\n")
 
 
+TEX_COMMENT = r"(?<!\\)%[^\n]*"
+
+
 def strip_comments(text: str) -> str:
     """Remove TeX comments, keeping escaped ``\\%`` intact.
 
     A ``%`` that is preceded by a backslash is a literal percent sign, not the
     start of a comment, so it must survive.
     """
-    return re.sub(r"(?<!\\)%.*$", "", text, flags=re.MULTILINE)
+    return re.sub(TEX_COMMENT, "", text)
 
 
 def strip_tags(text: str) -> str:

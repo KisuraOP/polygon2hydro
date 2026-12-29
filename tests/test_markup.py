@@ -153,6 +153,45 @@ class TestStatementMarkdown(unittest.TestCase):
         )
         self.assertIn("$$x$$", md)
 
+    def test_code_is_literal_in_both_tex_pipelines(self) -> None:
+        code = '  printf("%d\\n", x % 10);\n\n\n  mask = ~mask;\n' + r"\textbf{literal} $$x$$"
+        for env in ("verbatim", "lstlisting", "BVerbatim"):
+            options = "" if env == "verbatim" else r"[fontsize=\small]"
+            tex = (
+                f"Before % hidden\n\\begin{{{env}}}{options}\n"
+                f"{code}\n\\end{{{env}}}\n\\textbf{{After}}"
+            )
+            for convert in (tex_block_to_markdown, tex_to_markdown):
+                with self.subTest(env=env, convert=convert.__name__):
+                    md = convert(tex.replace("\n", "\r\n"))
+                    self.assertIn(f"```text\n{code}\n```", md)
+                    self.assertIn("**After**", md)
+                    self.assertNotIn("hidden", md)
+
+    def test_commented_opener_and_literal_fences(self) -> None:
+        tex = (
+            "% \\begin{verbatim}\n__P2H_CODE_0__\n"
+            "\\begin{verbatim}\n```\n\\end{verbatim}\n"
+            "\\begin{verbatim}\na % b\n\\end{verbatim}"
+        )
+        for convert in (tex_block_to_markdown, tex_to_markdown):
+            md = convert(tex)
+            self.assertIn("__P2H_CODE_0__", md)
+            self.assertIn("````text\n```\n````", md)
+            self.assertIn("```text\na % b\n```", md)
+            self.assertNotIn("verbatim", md)
+
+    def test_listing_inside_numbered_item_keeps_its_own_lines(self) -> None:
+        tex = (
+            "\\begin{enumerate}\n\\item Code:\n"
+            "\\begin{lstlisting}\nx = n % 10;\n\\end{lstlisting}\n"
+            "Next line\n\\item Done\n\\end{enumerate}"
+        )
+        self.assertEqual(
+            tex_block_to_markdown(tex),
+            "1. Code:\n   ```text\n   x = n % 10;\n   ```\n   Next line\n2. Done",
+        )
+
     def test_tex_block_matrix_is_normalized_to_array(self) -> None:
         tex = r"""
         $$
